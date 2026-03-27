@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karina Research — 台股深度分析平台</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0f172a; --bg2:#1e293b; --bg3:#334155;
+  --blue:#3b82f6; --blue-dark:#1d4ed8; --blue-light:#bfdbfe;
+  --green:#22c55e; --red:#ef4444; --orange:#f59e0b; --yellow:#eab308;
+  --gray:#94a3b8; --border:#334155; --text:#e2e8f0; --text-muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI','PingFang TC',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+a{color:var(--blue);}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px;}
+header{background:#0d1117;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;border-bottom:1px solid #21262d;box-shadow:0 2px 12px rgba(0,0,0,.6);}
+.header-logo{display:flex;align-items:center;gap:10px;}
+.header-logo .logo-text{font-size:1.1rem;font-weight:800;color:#fff;letter-spacing:-.5px;}
+.header-logo .logo-sub{font-size:.68rem;color:#6e7681;margin-top:2px;}
+.header-search{display:flex;align-items:center;gap:8px;flex:1;max-width:500px;margin:0 24px;}
+.header-search input{flex:1;padding:8px 14px;font-size:.9rem;border:1px solid #30363d;border-radius:8px;outline:none;background:#161b22;color:var(--text);transition:border .2s;}
+.header-search input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(59,130,246,.2);}
+.btn-analyze{padding:8px 20px;background:var(--orange);color:#000;border:none;border-radius:8px;font-size:.85rem;cursor:pointer;font-weight:700;transition:all .2s;white-space:nowrap;}
+.btn-analyze:hover{background:#d97706;transform:translateY(-1px);}
+.header-right{font-size:.7rem;color:#6e7681;text-align:right;white-space:nowrap;}
+.quick-bar{background:#161b22;border-bottom:1px solid #21262d;padding:8px 24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.quick-bar span{font-size:.72rem;color:#6e7681;}
+.quick-bar button{padding:4px 12px;font-size:.75rem;background:transparent;color:#8b949e;border:1px solid #30363d;border-radius:20px;cursor:pointer;transition:all .2s;}
+.quick-bar button:hover{background:var(--blue);border-color:var(--blue);color:#fff;}
+#loading{display:none;text-align:center;padding:60px;color:var(--gray);}
+.spinner{display:inline-block;width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#err{display:none;background:rgba(239,68,68,.1);border:1px solid var(--red);border-radius:8px;padding:12px 16px;margin:14px 24px;color:var(--red);}
+#report{display:none;max-width:1400px;margin:0 auto;padding:0 0 40px;}
+.stock-header{background:linear-gradient(135deg,#161b22 0%,#0d1117 100%);padding:24px 28px;border-bottom:1px solid #21262d;}
+.stock-header-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:16px;}
+.stock-name{font-size:2rem;font-weight:800;color:#fff;line-height:1.2;}
+.stock-meta{font-size:.85rem;color:#8b949e;margin-top:4px;}
+.stock-badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.badge{padding:4px 14px;border-radius:20px;font-size:.78rem;font-weight:700;border:1px solid;}
+.badge-outperform{background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.5);color:#f59e0b;}
+.badge-target{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.4);color:#bfdbfe;}
+.badge-sector{background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.3);color:#94a3b8;}
+.stock-price-box{text-align:right;}
+.current-price{font-size:2.4rem;font-weight:900;color:#fff;line-height:1;}
+.price-label{font-size:.72rem;color:#6e7681;margin-top:4px;}
+.stock-stats{display:flex;gap:24px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #21262d;}
+.stat-item{display:flex;flex-direction:column;gap:3px;}
+.stat-label{font-size:.68rem;color:#6e7681;text-transform:uppercase;letter-spacing:.5px;}
+.stat-value{font-size:.88rem;color:#e2e8f0;font-weight:600;}
+.report-body{padding:20px 24px;}
+.section{margin-bottom:20px;}
+.sec-title{font-size:.82rem;font-weight:700;color:#6e7681;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.sec-title::before{content:'';display:inline-block;width:3px;height:14px;background:var(--blue);border-radius:2px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px;}
+.card-title{font-size:.88rem;font-weight:700;color:#94a3b8;margin-bottom:14px;display:flex;align-items:center;gap:6px;}
+.exec-table-wrap{overflow-x:auto;}
+.exec-table{width:100%;border-collapse:collapse;font-size:.84rem;}
+.exec-table thead th{background:#0d1117;color:#6e7681;padding:10px 12px;text-align:center;border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap;}
+.exec-table thead th:first-child{text-align:left;}
+.exec-table tbody td{padding:9px 12px;text-align:center;border-bottom:1px solid rgba(51,65,85,.5);color:var(--text);white-space:nowrap;}
+.exec-table tbody tr:hover td{background:rgba(59,130,246,.05);}
+.exec-table td:first-child{text-align:left;color:#94a3b8;font-weight:500;}
+.pos{color:#22c55e;font-weight:600;} .neg{color:#ef4444;font-weight:600;} .neutral{color:#94a3b8;}
+.thesis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;}
+.thesis-card{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:16px;}
+.thesis-card-title{font-size:.82rem;font-weight:700;color:var(--blue-light);margin-bottom:10px;}
+.thesis-bullet{display:flex;gap:8px;font-size:.82rem;color:#94a3b8;margin-bottom:6px;line-height:1.5;}
+.thesis-bullet::before{content:'▸';color:var(--blue);flex-shrink:0;margin-top:2px;}
+.tab-bar{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.tab-btn{padding:8px 18px;font-size:.82rem;font-weight:600;color:#6e7681;background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all .2s;}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue);}
+.tab-btn:hover{color:var(--text);}
+.tab-content{display:none;} .tab-content.active{display:block;}
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:.83rem;}
+thead th{background:#0d1117;color:#6e7681;padding:9px 10px;text-align:center;white-space:nowrap;font-weight:600;border-bottom:1px solid var(--border);}
+thead th.lbl-col{text-align:left;}
+tbody td{padding:8px 10px;text-align:center;border-bottom:1px solid rgba(51,65,85,.4);white-space:nowrap;color:var(--text);}
+tbody tr:hover td{background:rgba(59,130,246,.05);}
+td.lbl-col{text-align:left;color:#94a3b8;}
+.charts-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.chart-card-title{font-size:.78rem;color:#6e7681;margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.chart-wrap{position:relative;height:200px;}
+@media(max-width:800px){.charts-row{grid-template-columns:1fr;}}
+.slider-controls{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px;}
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.slider-row:last-child{margin-bottom:0;}
+.slider-label{font-size:.8rem;color:#94a3b8;min-width:180px;}
+.slider-row input[type=range]{flex:1;accent-color:var(--blue);}
+.slider-val{font-weight:700;color:var(--blue-light);min-width:60px;text-align:right;font-size:.88rem;}
+.inst-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.inst-card{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;}
+.inst-card .i-label{font-size:.7rem;color:#6e7681;margin-bottom:6px;}
+.inst-card .i-today{font-size:1.1rem;font-weight:700;}
+.inst-card .i-sub{font-size:.7rem;color:#6e7681;margin-top:2px;}
+.inst-card .i-5d{font-size:.85rem;font-weight:600;margin-top:4px;}
+.smart-bar-wrap{height:20px;background:#0d1117;border-radius:10px;overflow:hidden;position:relative;margin:10px 0;}
+.smart-bar{height:100%;border-radius:10px;transition:width .6s ease;}
+.smart-score-num{font-size:2.4rem;font-weight:900;}
+.smart-detail-row{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:6px;margin-bottom:4px;background:rgba(255,255,255,.03);font-size:.82rem;}
+.smart-detail-row .sd-score{font-weight:700;}
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.metric-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(51,65,85,.4);}
+.metric-label{font-size:.8rem;color:#94a3b8;}
+.metric-value{font-size:.88rem;font-weight:600;}
+.dupont-formula{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;background:#0d1117;border-radius:8px;margin-bottom:14px;font-size:.82rem;}
+.dupont-box{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);border-radius:6px;padding:6px 12px;text-align:center;}
+.dupont-box .db-label{font-size:.65rem;color:#6e7681;}
+.dupont-box .db-value{font-size:.95rem;font-weight:700;color:var(--blue-light);}
+.dupont-op{color:#6e7681;font-size:1.1rem;}
+.eq-badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:.75rem;font-weight:700;}
+.eq-high{background:rgba(34,197,94,.2);color:#22c55e;border:1px solid rgba(34,197,94,.4);}
+.eq-mid{background:rgba(245,158,11,.2);color:#f59e0b;border:1px solid rgba(245,158,11,.4);}
+.eq-low{background:rgba(239,68,68,.2);color:#ef4444;border:1px solid rgba(239,68,68,.4);}
+.dcf-summary{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;padding:14px;background:#0d1117;border-radius:8px;}
+.dcf-summary-item{flex:1;min-width:120px;text-align:center;}
+.dcf-summary-label{font-size:.7rem;color:#6e7681;margin-bottom:4px;}
+.dcf-summary-val{font-size:1.2rem;font-weight:800;}
+.dcf-matrix-wrap{overflow-x:auto;}
+.dcf-matrix{width:100%;border-collapse:collapse;font-size:.82rem;}
+.dcf-matrix th{background:#0d1117;color:#6e7681;padding:8px 10px;text-align:center;border:1px solid var(--border);font-weight:600;}
+.dcf-matrix td{padding:8px 10px;text-align:center;border:1px solid rgba(51,65,85,.4);font-weight:500;}
+.dcf-green{background:rgba(34,197,94,.15);color:#22c55e;font-weight:700;}
+.dcf-yellow{background:rgba(245,158,11,.15);color:#f59e0b;font-weight:700;}
+.dcf-red{background:rgba(239,68,68,.15);color:#ef4444;font-weight:600;}
+.dcf-base{outline:2px solid var(--orange);}
+.pe-scenario{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;}
+.pe-card{border-radius:10px;padding:14px;text-align:center;border:1px solid;}
+.pe-bull{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.3);}
+.pe-base{background:rgba(59,130,246,.08);border-color:rgba(59,130,246,.3);}
+.pe-bear{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.3);}
+.pe-card-title{font-size:.75rem;font-weight:700;margin-bottom:8px;}
+.pe-card-price{font-size:1.4rem;font-weight:800;margin:6px 0;}
+.pe-card-sub{font-size:.72rem;color:#6e7681;}
+.scenario-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.scenario-card{border-radius:10px;padding:16px;border:1px solid;}
+.scenario-bull{background:rgba(34,197,94,.06);border-color:rgba(34,197,94,.25);}
+.scenario-base{background:rgba(59,130,246,.06);border-color:rgba(59,130,246,.25);}
+.scenario-bear{background:rgba(239,68,68,.06);border-color:rgba(239,68,68,.25);}
+.scenario-title{font-size:.78rem;font-weight:700;margin-bottom:10px;}
+.scenario-row{display:flex;justify-content:space-between;font-size:.8rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+.scenario-key{color:#6e7681;} .scenario-val{font-weight:600;}
+.bullbear-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.reason-item{display:flex;gap:8px;font-size:.82rem;color:#94a3b8;margin-bottom:8px;line-height:1.5;}
+.reason-item .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.dot-green{background:#22c55e;} .dot-red{background:#ef4444;}
+.rec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.rec-card{background:#0d1117;border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;}
+.rec-card-label{font-size:.68rem;color:#6e7681;margin-bottom:6px;}
+.rec-card-val{font-size:1.1rem;font-weight:800;}
+.async-loading{display:flex;align-items:center;gap:10px;padding:20px;color:var(--gray);}
+.skel{background:linear-gradient(90deg,#1e293b 25%,#334155 50%,#1e293b 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:6px;height:20px;margin:6px 0;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.pulse{animation:pulse 1.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.note{font-size:.75rem;color:var(--orange);margin:8px 0;padding:8px 12px;background:rgba(245,158,11,.08);border-left:3px solid var(--orange);border-radius:0 6px 6px 0;}
+.src{font-size:.68rem;color:#6e7681;margin-top:8px;font-style:italic;}
+.ytd-warn{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-left:3px solid #ef4444;border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:12px;font-size:.8rem;color:#fca5a5;line-height:1.7;}
+.prob-high{color:#ef4444;font-weight:700;} .prob-mid{color:#f59e0b;font-weight:600;} .prob-low{color:#eab308;}
+footer{text-align:center;padding:20px;color:#4b5563;font-size:.72rem;border-top:1px solid var(--border);}
+@media(max-width:700px){.metrics-grid,.bullbear-grid{grid-template-columns:1fr;}.stock-name{font-size:1.4rem;}.current-price{font-size:1.6rem;}.pe-scenario,.scenario-grid,.rec-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-logo">
+    <div>
+      <div class="logo-text">🎀 Karina Research</div>
+      <div class="logo-sub" id="header-sub">台股深度分析平台 · FinMind API</div>
+    </div>
+  </div>
+  <div class="header-search">
+    <input id="inp" type="text" placeholder="輸入股票代號，例如 2330" maxlength="10"
+           onkeypress="if(event.key==='Enter')go()">
+    <button class="btn-analyze" onclick="go()">分析</button>
+  </div>
+  <div class="header-right">
+    <div>Powered by FinMind</div>
+    <div id="ver-badge">載入中…</div>
+  </div>
+</header>
+
+<div id="quick-bar-container"></div>
+
+<div id="loading"><span class="spinner"></span>正在從 FinMind 抓取財報，請稍候（約 15-25 秒）…</div>
+<div id="err"></div>
+<div id="report"></div>
+
+<footer>數據來源：FinMind API（公開資訊觀測站）｜本報告僅供個人學習參考，不構成投資建議｜© 2026 Karina Research 🎀</footer>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   MODULES 系統 — 全域設定，由 /api/config 動態載入
+════════════════════════════════════════════════════════════════ */
+window.MODULES = {};    // 模組開關：{ module_name: true/false }
+window.APP_CFG = {};    // 完整設定檔
+
+async function loadConfig() {
+  try {
+    const res  = await fetch('/api/config');
+    const cfg  = await res.json();
+    window.APP_CFG = cfg;
+    // 將 modules 展平為 { key: enabled }
+    const m = cfg.modules || {};
+    Object.keys(m).forEach(k => {
+      window.MODULES[k] = (m[k].enabled !== false); // 預設 true
+    });
+    initUI(cfg);
+  } catch(e) {
+    console.warn('Config 載入失敗，使用預設（全開）', e);
+    // 預設全部開啟
+    window.MODULES = {
+      quick_links:true, stock_header:true, exec_summary:true, thesis:true,
+      financials:true, charts:true, dupont:true, forecast_slider:true,
+      dcf_valuation:true, pe_valuation:true, scenario_analysis:true,
+      technical_analysis:true, smart_money:true, risk_analysis:true,
+      catalyst_timeline:true, peers_comparison:true, recommendation:true,
+    };
+    initUI({app:{version:'v4.0'},quick_stocks:[
+      {id:'2330',name:'台積電'},{id:'2308',name:'台達電'},
+      {id:'3711',name:'日月光'},{id:'8046',name:'南電'},
+      {id:'3037',name:'欣興'},{id:'2454',name:'聯發科'},
+      {id:'2317',name:'鴻海'},{id:'2382',name:'廣達'},
+    ]});
+  }
+}
+
+function M(key) { return window.MODULES[key] !== false; } // 模組是否開啟
+
+function initUI(cfg) {
+  // 版本標籤
+  const ver = cfg.app?.version || 'v4.0';
+  document.getElementById('ver-badge').textContent = ver;
+
+  // 快速選股列
+  if(M('quick_links')) {
+    const stocks = cfg.quick_stocks || [];
+    const bar = document.createElement('div');
+    bar.className = 'quick-bar';
+    bar.innerHTML = '<span>快速：</span>' +
+      stocks.map(s => `<button onclick="qs('${s.id}')">${s.id} ${s.name}</button>`).join('');
+    document.getElementById('quick-bar-container').appendChild(bar);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadConfig);
+
+/* ════════════════════════════════════════════════════════════════
+   全域狀態
+════════════════════════════════════════════════════════════════ */
+const chartInstances = {};
+let _currentPrice = null;
+let _reportData   = null;
+let forecastBase  = null;
+
+function destroyChart(id){if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];}}
+function createChart(id,cfg){destroyChart(id);const ctx=document.getElementById(id);if(!ctx)return null;chartInstances[id]=new Chart(ctx,cfg);return chartInstances[id];}
+
+/* ════════════════════════════════════════════════════════════════
+   工具函式
+════════════════════════════════════════════════════════════════ */
+function qs(s){document.getElementById('inp').value=s;go();}
+
+function go(){
+  const sid=document.getElementById('inp').value.trim();
+  if(!sid)return alert('請輸入股票代號');
+  document.getElementById('loading').style.display='block';
+  document.getElementById('err').style.display='none';
+  document.getElementById('report').style.display='none';
+  _currentPrice=null;_reportData=null;
+  fetch('/api/report/'+sid).then(r=>r.json()).then(res=>{
+    document.getElementById('loading').style.display='none';
+    if(res.status==='ok'){
+      _reportData=res.data;
+      render(res.data);
+      if(M('technical_analysis')||M('smart_money')) setTimeout(()=>loadTechnical(sid),300);
+    } else {
+      document.getElementById('err').innerHTML='❌ '+res.message;
+      document.getElementById('err').style.display='block';
+    }
+  }).catch(e=>{
+    document.getElementById('loading').style.display='none';
+    document.getElementById('err').innerHTML='❌ 連線失敗：'+e.message;
+    document.getElementById('err').style.display='block';
+  });
+}
+
+function loadTechnical(sid){
+  const el=document.getElementById('tech-async');
+  if(!el)return;
+  el.innerHTML=`<div class="async-loading"><span class="spinner pulse"></span>正在載入技術分析、法人、融資融券…（另需 15–20 秒）</div>`;
+  fetch('/api/technical/'+sid).then(r=>r.json()).then(res=>{
+    if(res.status==='ok'){
+      _currentPrice=res.data.current_price;
+      renderTechnical(res.data);
+      if(_currentPrice){const el2=document.getElementById('live-price');if(el2)el2.textContent='NT$'+_currentPrice.toFixed(1);}
+    } else {
+      el.innerHTML=`<div style="color:var(--red);padding:16px">⚠️ 技術分析失敗：${res.message}</div>`;
+    }
+  }).catch(e=>{el.innerHTML=`<div style="color:var(--red);padding:16px">⚠️ 連線失敗：${e.message}</div>`;});
+}
+
+function fmt(v,unit='億',dec=1,sign=false){
+  if(v===null||v===undefined)return '<span class="neutral">—</span>';
+  const cls=v>0?'pos':v<0?'neg':'neutral';
+  const s=(sign&&v>0)?'+':'';
+  return `<span class="${cls}">${s}${parseFloat(v).toFixed(dec)}${unit}</span>`;
+}
+function fmtPct(v,dec=1){return fmt(v,'%',dec,true);}
+function plain(v,unit='',dec=1){if(v===null||v===undefined)return '—';return parseFloat(v).toFixed(dec)+unit;}
+
+function switchTab(tabGroup,tabId){
+  document.querySelectorAll(`[data-tab-group="${tabGroup}"]`).forEach(el=>{
+    el.classList.toggle('active',el.dataset.tab===tabId||el.dataset.tabBtn===tabId);
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════
+   財務三表 helpers
+════════════════════════════════════════════════════════════════ */
+function incTable(d){
+  const cols=d.income.cols;
+  const header=`<thead><tr><th class="lbl-col">指標</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>`;
+  const rows=[
+    ['Revenue（億）','revenue','億',1,false],['Revenue YoY','eps_yoy','%',1,true],
+    ['Gross Profit（億）','gross_profit','億',1,false],['Gross Margin','gross_margin','%',1,false],
+    ['Operating Income（億）','op_income','億',1,false],['Operating Margin','op_margin','%',1,false],
+    ['Net Income（億）','net_income','億',1,false],['Net Margin','net_margin','%',1,false],['EPS（元）','eps','元',2,false],
+  ].map(([lbl,key,unit,dec,isSigned])=>{
+    const vals=d.income[key]||[];
+    const cells=vals.map(v=>{
+      if(v===null||v===undefined)return '<td class="neutral">—</td>';
+      const cls=v>0?'pos':v<0?'neg':'neutral';
+      const s=(isSigned&&v>0)?'+':'';
+      return `<td class="${cls}">${s}${parseFloat(v).toFixed(dec)}${unit}</td>`;
+    }).join('');
+    return `<tr><td class="lbl-col">${lbl}</td>${cells}</tr>`;
+  }).join('');
+  return `<div class="tbl-wrap"><table class="exec-table">${header}<tbody>${rows}</tbody></table></div>`;
+}
+
+function balTable(d){
+  const cols=d.balance.cols;
+  const header=`<thead><tr><th class="lbl-col">指標</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>`;
+  const rows=[
+    ['Total Assets（億）','total_assets','億',1],['Cash（億）','cash','億',1],
+    ['Current Assets（億）','current_assets','億',1],['Total Liabilities（億）','total_liab','億',1],
+    ['LT Debt（億）','lt_debt','億',1],['Equity（億）','equity','億',1],
+    ['Debt Ratio','debt_ratio','%',1],['Current Ratio','current_ratio','x',2],['NAV/Share（元）','nav','元',2],
+  ].map(([lbl,key,unit,dec])=>{
+    const vals=d.balance[key]||[];
+    const cells=vals.map(v=>{
+      if(v===null||v===undefined)return '<td class="neutral">—</td>';
+      let cls='';
+      if(key==='debt_ratio'&&v<40)cls='pos';
+      if(key==='current_ratio'&&v>1.5)cls='pos';
+      if(key==='lt_debt'&&v===0)cls='pos';
+      return `<td class="${cls}">${parseFloat(v).toFixed(dec)}${unit}</td>`;
+    }).join('');
+    return `<tr><td class="lbl-col">${lbl}</td>${cells}</tr>`;
+  }).join('');
+  return `<div class="tbl-wrap"><table class="exec-table">${header}<tbody>${rows}</tbody></table></div>`;
+}
+
+function cfTable(d){
+  const cols=d.cashflow.cols;
+  const header=`<thead><tr><th class="lbl-col">指標（YTD）</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>`;
+  const rows=[
+    ['Operating CF（億）','op_cf','億',1],['Investing CF（億）','inv_cf','億',1],
+    ['FCF（億）','fcf','億',1],['Depreciation（億）','dep_ytd','億',1],
+  ].map(([lbl,key,unit,dec])=>{
+    const vals=d.cashflow[key]||[];
+    const cells=vals.map(v=>{
+      if(v===null||v===undefined)return '<td>—</td>';
+      const cls=key==='fcf'?(v>0?'pos':'neg'):'';
+      return `<td class="${cls}">${v>0&&key!=='dep_ytd'?'+':''}${parseFloat(v).toFixed(dec)}${unit}</td>`;
+    }).join('');
+    return `<tr><td class="lbl-col">${lbl}</td>${cells}</tr>`;
+  }).join('');
+  return `<div class="ytd-warn">⚠️ <strong>現金流量表為 YTD 累計值。</strong>全年數字 = 直接使用 12/31 YTD，不可四季加總。</div>
+  <div class="tbl-wrap"><table class="exec-table">${header}<tbody>${rows}</tbody></table></div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   圖表渲染
+════════════════════════════════════════════════════════════════ */
+function chartDefaults(){
+  return {responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#94a3b8',font:{size:11},boxWidth:12}}},
+    scales:{x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'rgba(51,65,85,.4)'}},
+            y:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'rgba(51,65,85,.4)'}}}};
+}
+
+function renderCharts(d){
+  if(!M('charts'))return;
+  const annual=d.annual_chart;
+  if(!annual||!annual.length)return;
+  const labels=annual.map(r=>r.year+'年');
+  createChart('chart-revenue',{type:'bar',data:{labels,datasets:[{label:'年度營收（億）',data:annual.map(r=>r.revenue),backgroundColor:'rgba(59,130,246,.7)',borderColor:'#3b82f6',borderWidth:1,borderRadius:4}]},options:chartDefaults()});
+  const epsData=annual.map(r=>r.eps);
+  createChart('chart-eps',{type:'bar',data:{labels,datasets:[{label:'EPS（元）',data:epsData,backgroundColor:epsData.map(v=>v>=0?'rgba(34,197,94,.7)':'rgba(239,68,68,.7)'),borderColor:epsData.map(v=>v>=0?'#22c55e':'#ef4444'),borderWidth:1,borderRadius:4}]},options:chartDefaults()});
+  const mOpts={...chartDefaults()};
+  mOpts.scales.y={...mOpts.scales.y,ticks:{...mOpts.scales.y.ticks,callback:v=>v+'%'}};
+  createChart('chart-margin',{type:'line',data:{labels,datasets:[
+    {label:'毛利率',data:annual.map(r=>r.gross_margin),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.08)',tension:.3,fill:false,pointRadius:4,pointBackgroundColor:'#3b82f6'},
+    {label:'營業利益率',data:annual.map(r=>r.op_margin),borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,.08)',tension:.3,fill:false,pointRadius:4,pointBackgroundColor:'#22c55e'},
+  ]},options:mOpts});
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Forecast Slider
+════════════════════════════════════════════════════════════════ */
+function initForecastSliders(d){forecastBase=d;updateForecast();}
+function updateForecast(){
+  if(!forecastBase||!M('forecast_slider'))return;
+  const d=forecastBase;
+  const baseRev=d.income.revenue[0]||100,baseNm=d.income.net_margin[0]||10,baseFcfConv=d.bridge.fcf_conv||80;
+  const revAdj=parseFloat(document.getElementById('slider-rev')?.value||0);
+  const nmAdj=parseFloat(document.getElementById('slider-nm')?.value||0);
+  const fcfAdj=parseFloat(document.getElementById('slider-fcf')?.value||0);
+  document.getElementById('val-rev').textContent=(revAdj>=0?'+':'')+revAdj+'pp';
+  document.getElementById('val-nm').textContent=(nmAdj>=0?'+':'')+nmAdj+'pp';
+  document.getElementById('val-fcf').textContent=(fcfAdj>=0?'+':'')+fcfAdj+'pp';
+  const growthRate=0.08+revAdj/100,adjNm=baseNm+nmAdj,adjFcfConv=baseFcfConv+fcfAdj;
+  const cols=d.income.cols||[];
+  const actualRows=`
+    <tr style="background:rgba(51,65,85,.2)"><td><strong>${cols[1]||''} 實際</strong></td><td>${d.income.revenue[1]!=null?d.income.revenue[1].toFixed(1)+'億':'—'}</td><td>${d.income.net_margin[1]!=null?d.income.net_margin[1].toFixed(1)+'%':'—'}</td><td>—</td><td class="${(d.income.eps[1]||0)>0?'pos':'neg'}">${d.income.eps[1]!=null?d.income.eps[1].toFixed(2)+'元':'—'}</td><td>${d.cashflow.fcf[1]!=null?d.cashflow.fcf[1].toFixed(1)+'億':'—'}</td></tr>
+    <tr style="background:rgba(51,65,85,.2)"><td><strong>${cols[0]||''} 實際</strong></td><td>${d.income.revenue[0]!=null?d.income.revenue[0].toFixed(1)+'億':'—'}</td><td>${d.income.net_margin[0]!=null?d.income.net_margin[0].toFixed(1)+'%':'—'}</td><td>—</td><td class="${(d.income.eps[0]||0)>0?'pos':'neg'}">${d.income.eps[0]!=null?d.income.eps[0].toFixed(2)+'元':'—'}</td><td>${d.cashflow.fcf[0]!=null?d.cashflow.fcf[0].toFixed(1)+'億':'—'}</td></tr>`;
+  let rev=baseRev;
+  const projRows=[2027,2028,2029,2030,2031].map(yr=>{
+    rev=rev*(1+growthRate);const ni=rev*adjNm/100;const eps=ni*1e8/(d.shares*1e8);const fcf=ni*adjFcfConv/100;
+    return `<tr><td><strong style="color:var(--blue-light)">${yr}E</strong></td><td class="pos">${rev.toFixed(1)}億</td><td>${adjNm.toFixed(1)}%</td><td class="pos">${ni.toFixed(1)}億</td><td class="pos">${eps.toFixed(2)}元</td><td>${fcf.toFixed(1)}億</td></tr>`;
+  }).join('');
+  const tbl=document.getElementById('forecast-tbody');
+  if(tbl)tbl.innerHTML=actualRows+projRows;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   技術分析渲染（非同步）
+════════════════════════════════════════════════════════════════ */
+function renderTechnical(t){
+  const el=document.getElementById('tech-async');
+  if(!el)return;
+  const ma=t.ma||{};const rsi=t.rsi;const ret=t.returns||{};
+  const rsiColor=rsi>70?'#ef4444':rsi<30?'#22c55e':'#3b82f6';
+  const score=t.smart_score||0;
+  const scoreColor=score>=30?'#22c55e':score>=-30?'#94a3b8':'#ef4444';
+  const scoreLabel=score>=60?'強力吸籌':score>=30?'吸籌':score>=-29?'中性':'出貨';
+  const scorePct=Math.min(100,Math.max(0,(score+100)/200*100));
+
+  let html='';
+
+  if(M('technical_analysis')) {
+    html+=`
+    <div class="section">
+      <div class="sec-title">技術分析</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card">
+          <div class="card-title">📉 風險指標</div>
+          <div class="metric-item"><span class="metric-label">Beta 係數（vs大盤）</span><span class="metric-value">${t.beta!=null?t.beta.toFixed(3):'N/A'}</span></div>
+          <div class="metric-item"><span class="metric-label">與大盤相關性</span><span class="metric-value">${t.correlation!=null?t.correlation.toFixed(3):'N/A'}</span></div>
+          <div class="metric-item"><span class="metric-label">年化波動率</span><span class="metric-value">${t.volatility!=null?t.volatility.toFixed(1)+'%':'N/A'}</span></div>
+          <div class="metric-item" style="border-bottom:none"><span class="metric-label">Sharpe Ratio</span><span class="metric-value neutral">N/A</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📐 技術指標</div>
+          <div class="metric-item"><span class="metric-label">RSI(14)</span><span class="metric-value" style="color:${rsiColor}">${rsi!=null?rsi.toFixed(1):'N/A'} <span style="font-size:.72rem;font-weight:400">${t.rsi_signal||''}</span></span></div>
+          <div style="margin-top:10px">
+            <div style="font-size:.75rem;color:#6e7681;margin-bottom:6px">移動平均線</div>
+            <table style="font-size:.8rem"><thead><tr><th>均線</th><th>數值</th><th>狀態</th></tr></thead>
+            <tbody>${[['MA5','ma5','signal5'],['MA20','ma20','signal20'],['MA60','ma60','signal60'],['MA120','ma120','signal120'],['MA240','ma240','signal240']].map(([l,k,s])=>`<tr><td class="lbl-col">${l}</td><td>${ma[k]!=null?ma[k].toFixed(2):'—'}</td><td style="font-size:.75rem">${ma[s]||'—'}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+          <div style="margin-top:10px">
+            <div style="font-size:.75rem;color:#6e7681;margin-bottom:6px">價格動能</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${[['1W',ret['1w']],['1M',ret['1m']],['3M',ret['3m']],['12M',ret['12m']]].map(([l,v])=>`<div style="text-align:center;background:#0d1117;border-radius:6px;padding:6px 10px;min-width:60px"><div style="font-size:.65rem;color:#6e7681">${l}</div><div class="${v!=null?(v>0?'pos':'neg'):'neutral'}" style="font-size:.85rem;font-weight:700">${v!=null?(v>0?'+':'')+v.toFixed(2)+'%':'—'}</div></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(M('smart_money')) {
+    html+=`
+    <div class="section">
+      <div class="sec-title">法人動態 / 籌碼分析</div>
+      <div class="card">
+        <div class="card-title">🏦 三大法人買賣超</div>
+        <div class="inst-grid">
+          ${[['外資','foreign'],['投信','trust'],['自營商','dealer']].map(([lbl,key])=>{
+            const today=t.inst_summary?.[key+'_today']||0,fived=t.inst_summary?.[key+'_5d']||0;
+            const tc=today>0?'pos':today<0?'neg':'neutral',fc=fived>0?'pos':fived<0?'neg':'neutral';
+            return `<div class="inst-card"><div class="i-label">${lbl}</div><div class="i-today ${tc}">${(today>0?'+':'')+today.toLocaleString()}張</div><div class="i-sub">今日</div><div class="i-5d ${fc}">${(fived>0?'+':'')+fived.toLocaleString()}張</div><div class="i-sub">近5日</div></div>`;
+          }).join('')}
+        </div>
+        ${t.inst_recent&&t.inst_recent.length?`<div class="tbl-wrap"><table><thead><tr><th>日期</th><th>外資（張）</th><th>投信（張）</th><th>自營商（張）</th><th>合計（張）</th></tr></thead><tbody>${t.inst_recent.slice(-8).map(r=>`<tr><td>${r.date}</td><td class="${r.foreign_net>0?'pos':'neg'}">${(r.foreign_net>0?'+':'')+r.foreign_net.toLocaleString()}</td><td class="${r.trust_net>0?'pos':'neg'}">${(r.trust_net>0?'+':'')+r.trust_net.toLocaleString()}</td><td class="${r.dealer_net>0?'pos':'neg'}">${(r.dealer_net>0?'+':'')+r.dealer_net.toLocaleString()}</td><td class="${r.total_net>0?'pos':'neg'}" style="font-weight:700">${(r.total_net>0?'+':'')+r.total_net.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`:'<p class="neutral" style="padding:10px">法人資料不可用</p>'}
+      </div>
+      <div class="card">
+        <div class="card-title">💳 融資融券餘額</div>
+        ${t.margin_recent&&t.margin_recent.length?(()=>{
+          const lat=t.margin_recent[t.margin_recent.length-1];
+          const mBal=lat.margin_balance||0,sBal=lat.short_balance||0;
+          return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div class="rec-card"><div class="rec-card-label">融資餘額</div><div class="rec-card-val">${mBal.toLocaleString()}張</div></div><div class="rec-card"><div class="rec-card-label">融券餘額</div><div class="rec-card-val">${sBal.toLocaleString()}張</div></div></div>`;
+        })():'<p class="neutral" style="padding:10px">融資融券資料不可用</p>'}
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-title">聰明錢訊號（Smart Money Signal）</div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+          <div style="text-align:center;min-width:140px">
+            <div class="smart-score-num" style="color:${scoreColor}">${score>0?'+':''}${score}</div>
+            <div style="font-size:.78rem;color:#6e7681;margin-top:4px">聰明錢評分</div>
+            <div style="font-size:.65rem;color:#6e7681;margin-top:6px;display:flex;justify-content:space-between"><span>-100</span><span>0</span><span>+100</span></div>
+            <div class="smart-bar-wrap"><div class="smart-bar" style="width:${scorePct}%;background:${scoreColor}"></div></div>
+            <div style="margin-top:6px;padding:4px 10px;border-radius:20px;font-size:.75rem;font-weight:700;background:${scoreColor}22;color:${scoreColor};display:inline-block">${scoreLabel}</div>
+          </div>
+          <div style="flex:1;min-width:200px">
+            ${(t.smart_details||[]).map(d=>`<div class="smart-detail-row"><span style="color:#94a3b8">${d.label}</span><span class="sd-score ${d.score>0?'pos':d.score<0?'neg':'neutral'}">${d.score>0?'+':''}${d.score}</span></div>`).join('')}
+            <div class="smart-detail-row" style="border-top:1px solid var(--border);margin-top:6px;font-weight:700"><span style="color:#e2e8f0">總分</span><span style="color:${scoreColor};font-size:1rem">${score>0?'+':''}${score}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = html || '<div style="padding:16px;color:#6e7681">（技術分析模組已關閉）</div>';
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ██  主渲染分發器  ██
+   每個 M('key') 控制一個模組是否渲染
+════════════════════════════════════════════════════════════════ */
+function render(d){
+  const k=d.kpi,b=d.bridge,dcf=d.dcf,fy=d.fy_years[0];
+  const latestEpsVal=k.fy_eps?.[fy]||k.latest_eps||0;
+  const bullEps=(latestEpsVal*1.25).toFixed(2),baseEps=(latestEpsVal*1.10).toFixed(2),bearEps=(latestEpsVal*0.90).toFixed(2);
+
+  // DCF 矩陣 HTML
+  const mat=dcf.matrix||[],wl=dcf.wacc_labels||[],tl=dcf.tgr_labels||[];
+  const matHTML=mat.map((row,ri)=>{
+    const cells=row.map((v,ci)=>{
+      if(v===null)return '<td>—</td>';
+      const isBase=ri===2&&ci===2,ref=dcf.base_val;
+      let cls='';
+      if(ref&&v){if(v>ref*1.15)cls='dcf-green';else if(v>=ref*0.85)cls='dcf-yellow';else cls='dcf-red';}
+      return `<td class="${cls}${isBase?' dcf-base':''}">${Math.round(v).toLocaleString()}${isBase?' ★':''}</td>`;
+    }).join('');
+    return `<tr><th style="background:#0d1117;color:#6e7681;padding:8px 10px;border:1px solid var(--border);font-weight:600">WACC ${wl[ri]}</th>${cells}</tr>`;
+  }).join('');
+
+  // 執行摘要 helper
+  const execCols=d.income.cols||[];
+  const execHeader=execCols.map(c=>`<th>${c}</th>`).join('');
+  function execRow(lbl,key,unit,dec,signed=false){
+    const vals=d.income[key]||[];
+    const cells=vals.map(v=>{
+      if(v===null||v===undefined)return `<td class="neutral">—</td>`;
+      const cls=v>0?'pos':v<0?'neg':'neutral';
+      const s=(signed&&v>0)?'+':'';
+      return `<td class="${cls}">${s}${parseFloat(v).toFixed(dec)}${unit}</td>`;
+    }).join('');
+    return `<tr><td class="lbl-col">${lbl}</td>${cells}</tr>`;
+  }
+
+  let sections = '';
+
+  // ── 模組 1: stock_header ─────────────────────────────────────────────────
+  if(M('stock_header')) sections += `
+  <div class="stock-header">
+    <div class="stock-header-top">
+      <div>
+        <div class="stock-name">${d.company_name}</div>
+        <div class="stock-meta">${d.stock_id}.TW &nbsp;｜&nbsp; ${d.sector} &nbsp;｜&nbsp; ${d.company_en}</div>
+        <div class="stock-badges">
+          <span class="badge badge-outperform">${d.rating}</span>
+          <span class="badge badge-target">目標價：${d.base_target} – ${d.bull_target}</span>
+          <span class="badge badge-sector">${d.sector}</span>
+        </div>
+      </div>
+      <div class="stock-price-box">
+        <div class="current-price" id="live-price">載入中…</div>
+        <div class="price-label">當前股價（NT$）</div>
+      </div>
+    </div>
+    <div class="stock-stats">
+      <div class="stat-item"><div class="stat-label">市值</div><div class="stat-value">${d.market_cap||'—'}</div></div>
+      <div class="stat-item"><div class="stat-label">EPS（最新年）</div><div class="stat-value">${plain(k.fy_eps?.[fy],'元',2)}</div></div>
+      <div class="stat-item"><div class="stat-label">毛利率</div><div class="stat-value">${k.latest_gm!=null?k.latest_gm+'%':'—'}</div></div>
+      <div class="stat-item"><div class="stat-label">DCF 估值</div><div class="stat-value">${dcf.base_val?'NT$'+Math.round(dcf.base_val).toLocaleString():'—'}</div></div>
+      <div class="stat-item"><div class="stat-label">資料截止</div><div class="stat-value">${k.latest_q}</div></div>
+      <div class="stat-item"><div class="stat-label">員工人數</div><div class="stat-value">${d.employees||'—'}</div></div>
+    </div>
+  </div>`;
+
+  sections += '<div class="report-body">';
+
+  // ── 模組 2: exec_summary ─────────────────────────────────────────────────
+  if(M('exec_summary')) sections += `
+  <div class="section">
+    <div class="sec-title">執行摘要（Executive Summary）</div>
+    <div class="card">
+      <div class="exec-table-wrap"><table class="exec-table">
+        <thead><tr><th class="lbl-col">指標</th>${execHeader}</tr></thead>
+        <tbody>
+          ${execRow('Revenue（億）','revenue','億',1)}
+          ${execRow('Revenue YoY','eps_yoy','%',1,true)}
+          ${execRow('Gross Profit（億）','gross_profit','億',1)}
+          ${execRow('Gross Margin','gross_margin','%',1)}
+          ${execRow('Operating Income（億）','op_income','億',1)}
+          ${execRow('Operating Margin','op_margin','%',1)}
+          ${execRow('EPS（元）','eps','元',2)}
+        </tbody>
+      </table></div>
+    </div>
+  </div>`;
+
+  // ── 模組 3: thesis ───────────────────────────────────────────────────────
+  if(M('thesis')&&(d.bull_reasons||[]).length) sections += `
+  <div class="section">
+    <div class="sec-title">投資論點（Investment Thesis）</div>
+    <div class="thesis-grid">
+      ${(d.bull_reasons||[]).slice(0,3).map((r,i)=>`
+      <div class="thesis-card">
+        <div class="thesis-card-title">${['① 營收與獲利動能','② 利潤率擴張','③ 估值與潛在漲幅'][i]||r.title}</div>
+        <div class="thesis-bullet">${r.title}</div>
+        <div class="thesis-bullet">${r.detail}</div>
+        ${r.src?`<div style="font-size:.7rem;color:#6e7681;margin-top:8px">📎 ${r.src}</div>`:''}
+      </div>`).join('')}
+    </div>
+  </div>`;
+
+  // ── 模組 4: financials ───────────────────────────────────────────────────
+  if(M('financials')) sections += `
+  <div class="section">
+    <div class="sec-title">財務三表</div>
+    <div class="card">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab-group="fin" data-tab-btn="inc" onclick="switchTab('fin','inc')">損益表</button>
+        <button class="tab-btn" data-tab-group="fin" data-tab-btn="bal" onclick="switchTab('fin','bal')">資產負債表</button>
+        <button class="tab-btn" data-tab-group="fin" data-tab-btn="cf" onclick="switchTab('fin','cf')">現金流量表</button>
+      </div>
+      <div class="tab-content active" data-tab-group="fin" data-tab="inc">${incTable(d)}<p class="src">FinMind TaiwanStockFinancialStatements</p></div>
+      <div class="tab-content" data-tab-group="fin" data-tab="bal">${balTable(d)}<p class="src">FinMind TaiwanStockBalanceSheet</p></div>
+      <div class="tab-content" data-tab-group="fin" data-tab="cf">${cfTable(d)}<p class="src">FinMind TaiwanStockCashFlowsStatement</p></div>
+    </div>
+  </div>`;
+
+  // ── 模組 5: charts ───────────────────────────────────────────────────────
+  if(M('charts')) sections += `
+  <div class="section">
+    <div class="sec-title">財務圖表（4年趨勢）</div>
+    <div class="charts-row">
+      <div class="chart-card"><div class="chart-card-title">📊 年度營收（億）</div><div class="chart-wrap"><canvas id="chart-revenue"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">💰 每股盈餘 EPS（元）</div><div class="chart-wrap"><canvas id="chart-eps"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">📉 利潤率趨勢（%）</div><div class="chart-wrap"><canvas id="chart-margin"></canvas></div></div>
+    </div>
+  </div>`;
+
+  // ── 模組 6: dupont ───────────────────────────────────────────────────────
+  if(M('dupont')) {
+    const latestDupont=d.dupont&&d.dupont[0];
+    const conv=b.fcf_conv||0;
+    const qLevel=conv<50?'LOW':conv<75?'MEDIUM':'HIGH';
+    const qCls=conv<50?'eq-low':conv<75?'eq-mid':'eq-high';
+    sections += `
+    <div class="section">
+      <div class="sec-title">杜邦分析與盈餘品質</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card">
+          <div class="card-title">🔬 杜邦 ROE 分解</div>
+          ${latestDupont?`<div class="dupont-formula">
+            <div class="dupont-box"><div class="db-label">ROE</div><div class="db-value" style="color:#f59e0b">${latestDupont.roe!=null?latestDupont.roe+'%':'—'}</div></div>
+            <span class="dupont-op">=</span>
+            <div class="dupont-box"><div class="db-label">淨利率</div><div class="db-value">${latestDupont.net_margin!=null?latestDupont.net_margin+'%':'—'}</div></div>
+            <span class="dupont-op">×</span>
+            <div class="dupont-box"><div class="db-label">資產周轉</div><div class="db-value">${latestDupont.asset_turnover!=null?latestDupont.asset_turnover+'x':'—'}</div></div>
+            <span class="dupont-op">×</span>
+            <div class="dupont-box"><div class="db-label">槓桿</div><div class="db-value">${latestDupont.leverage!=null?latestDupont.leverage+'x':'—'}</div></div>
+          </div>`:'<p class="neutral">杜邦資料不可用</p>'}
+          <div class="tbl-wrap"><table>
+            <thead><tr><th class="lbl-col">指標</th>${d.dupont.map(r=>`<th>${r.year}年</th>`).join('')}</tr></thead>
+            <tbody>
+              <tr><td class="lbl-col">淨利率</td>${d.dupont.map(r=>`<td class="${(r.net_margin||0)>10?'pos':''}">${r.net_margin!=null?r.net_margin+'%':'—'}</td>`).join('')}</tr>
+              <tr><td class="lbl-col">資產周轉率</td>${d.dupont.map(r=>`<td>${r.asset_turnover!=null?r.asset_turnover+'x':'—'}</td>`).join('')}</tr>
+              <tr><td class="lbl-col">財務槓桿</td>${d.dupont.map(r=>`<td>${r.leverage!=null?r.leverage+'x':'—'}</td>`).join('')}</tr>
+              <tr><td class="lbl-col" style="color:var(--yellow);font-weight:700">ROE</td>${d.dupont.map(r=>`<td class="${(r.roe||0)>15?'pos':''}" style="font-weight:700">${r.roe!=null?r.roe+'%':'—'}</td>`).join('')}</tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">✅ 盈餘品質</div>
+          <div style="text-align:center;margin:14px 0"><span class="eq-badge ${qCls}" style="font-size:1.1rem;padding:8px 24px">${qLevel}</span></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th class="lbl-col">指標</th><th>FY${fy}</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td class="lbl-col">FCF（億）</td><td class="${(b.fcf||0)>0?'pos':'neg'}">${plain(b.fcf,'億')}</td><td>全年自由現金流</td></tr>
+              <tr><td class="lbl-col">Net Income（億）</td><td>${plain(b.net_income,'億')}</td><td>稅後淨利</td></tr>
+              <tr><td class="lbl-col">FCF 轉換率</td><td class="${(b.fcf_conv||0)>70?'pos':'neg'}">${b.fcf_conv!=null?b.fcf_conv+'%':'—'}</td><td>>70%=高品質</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── 模組 7: 估值分析整合區塊 ─────────────────────────────────────────────
+  const showValuation = M('forecast_slider')||M('dcf_valuation')||M('pe_valuation')||M('scenario_analysis');
+  if(showValuation) {
+    sections += `
+    <div style="border:1.5px solid #334155;border-radius:14px;margin-bottom:24px;overflow:hidden;background:#0d1929;">
+      <div style="background:#1e3a5f;padding:12px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #334155;">
+        <span style="font-size:1rem;font-weight:700;color:#f0f6ff;">📐 估值分析（Valuation Analysis）</span>
+        <span style="font-size:.75rem;color:#94a3b8;margin-left:auto">FCF預測 · DCF模型 · 敏感性矩陣 · P/E估值 · 情境分析</span>
+      </div>`;
+
+    if(M('forecast_slider')) sections += `
+      <div class="section" style="margin:0;border:none;background:transparent;padding:12px 16px;border-bottom:1px solid #1e3a5f;">
+        <div class="sec-title">未來現金流量預測（FCF Projection）</div>
+        <div class="card">
+          <div class="slider-controls">
+            <div style="font-size:.82rem;font-weight:600;color:#94a3b8;margin-bottom:12px">🔧 調整預測參數（即時更新）</div>
+            <div class="slider-row"><span class="slider-label">營收成長率調整（pp）</span><input type="range" id="slider-rev" min="-10" max="10" step="1" value="0" oninput="updateForecast()"><span class="slider-val" id="val-rev">0pp</span></div>
+            <div class="slider-row"><span class="slider-label">淨利率調整（pp）</span><input type="range" id="slider-nm" min="-5" max="5" step="0.5" value="0" oninput="updateForecast()"><span class="slider-val" id="val-nm">0pp</span></div>
+            <div class="slider-row"><span class="slider-label">FCF 轉換率調整（pp）</span><input type="range" id="slider-fcf" min="-20" max="20" step="1" value="0" oninput="updateForecast()"><span class="slider-val" id="val-fcf">0pp</span></div>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>年份</th><th>預估營收（億）</th><th>淨利率</th><th>預估淨利（億）</th><th>預估 EPS（元）</th><th>預估 FCF（億）</th></tr></thead>
+            <tbody id="forecast-tbody"><tr><td colspan="6" class="neutral" style="padding:16px">計算中…</td></tr></tbody>
+          </table></div>
+          <p class="note">⚠️ 標示 E 者為估算值，不構成投資建議</p>
+        </div>
+      </div>`;
+
+    if(M('dcf_valuation')) sections += `
+      <div class="section" style="margin:0;border:none;background:transparent;padding:12px 16px;border-bottom:1px solid #1e3a5f;">
+        <div class="sec-title">DCF 估值模型</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="card">
+            <div class="card-title">⚙️ DCF 基本假設</div>
+            <div class="tbl-wrap"><table><thead><tr><th class="lbl-col">假設項目</th><th>數值</th></tr></thead>
+            <tbody>
+              <tr><td class="lbl-col">WACC</td><td>${dcf.base_wacc!=null?dcf.base_wacc+'%':'—'}</td></tr>
+              <tr><td class="lbl-col">TGR</td><td>${dcf.base_tgr!=null?dcf.base_tgr+'%':'—'}</td></tr>
+              <tr><td class="lbl-col">淨現金（億）</td><td>${dcf.net_cash!=null?dcf.net_cash:'—'}</td></tr>
+              <tr><td class="lbl-col">流通股數（億股）</td><td>${d.shares}</td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 預估自由現金流（億）</div>
+            <div class="tbl-wrap"><table><thead><tr><th>年份</th><th>FCF（億）</th></tr></thead>
+            <tbody>${(dcf.fcfs_proj||[]).map((v,i)=>`<tr><td class="lbl-col">${2026+i}E</td><td class="pos">${parseFloat(v).toFixed(1)}億</td></tr>`).join('')}</tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="dcf-summary">
+          <div class="dcf-summary-item"><div class="dcf-summary-label">每股內在價值</div><div class="dcf-summary-val pos">${dcf.base_val?'NT$'+Math.round(dcf.base_val).toLocaleString():'—'}</div></div>
+          <div class="dcf-summary-item"><div class="dcf-summary-label">WACC</div><div class="dcf-summary-val">${dcf.base_wacc!=null?dcf.base_wacc+'%':'—'}</div></div>
+          <div class="dcf-summary-item"><div class="dcf-summary-label">TGR</div><div class="dcf-summary-val">${dcf.base_tgr!=null?dcf.base_tgr+'%':'—'}</div></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="card-title">🔢 DCF 敏感度矩陣</div>
+          <div class="dcf-matrix-wrap"><table class="dcf-matrix">
+            <thead><tr><th>WACC \\ TGR</th>${tl.map(t=>`<th>TGR ${t}</th>`).join('')}</tr></thead>
+            <tbody>${matHTML}</tbody>
+          </table></div>
+          <p class="src">★=基準案（WACC=${dcf.base_wacc}%, TGR=${dcf.base_tgr}%）　🟢低估（>+15%）　🟡合理（±15%）　🟠高估（&lt;-15%）</p>
+        </div>
+      </div>`;
+
+    if(M('pe_valuation')) sections += `
+      <div class="section" style="margin:0;border:none;background:transparent;padding:12px 16px;border-bottom:1px solid #1e3a5f;">
+        <div class="sec-title">本益比倍數估值（P/E Valuation）</div>
+        <div class="card">
+          <div class="tbl-wrap"><table><thead><tr><th class="lbl-col">項目</th><th>保守</th><th>中性</th><th>樂觀</th></tr></thead>
+          <tbody>
+            <tr><td class="lbl-col">預估 EPS（元）</td><td>${bearEps}元</td><td>${baseEps}元</td><td>${bullEps}元</td></tr>
+            <tr><td class="lbl-col">目標 P/E</td><td>14x</td><td>18x</td><td>22x</td></tr>
+            <tr><td class="lbl-col" style="font-weight:700">目標股價（NT$）</td><td class="neg">${(parseFloat(bearEps)*14).toFixed(0)}</td><td>${(parseFloat(baseEps)*18).toFixed(0)}</td><td class="pos">${(parseFloat(bullEps)*22).toFixed(0)}</td></tr>
+          </tbody></table></div>
+          <div class="pe-scenario">
+            <div class="pe-card pe-bear"><div class="pe-card-title" style="color:#ef4444">🐻 保守</div><div class="pe-card-price neg">NT$${(parseFloat(bearEps)*14).toFixed(0)}</div><div class="pe-card-sub">EPS ${bearEps} × 14x</div></div>
+            <div class="pe-card pe-base"><div class="pe-card-title" style="color:#3b82f6">📊 中性</div><div class="pe-card-price" style="color:#bfdbfe">NT$${(parseFloat(baseEps)*18).toFixed(0)}</div><div class="pe-card-sub">EPS ${baseEps} × 18x</div></div>
+            <div class="pe-card pe-bull"><div class="pe-card-title" style="color:#22c55e">🐂 樂觀</div><div class="pe-card-price pos">NT$${(parseFloat(bullEps)*22).toFixed(0)}</div><div class="pe-card-sub">EPS ${bullEps} × 22x</div></div>
+          </div>
+        </div>
+      </div>`;
+
+    if(M('scenario_analysis')) sections += `
+      <div class="section" style="margin:0;border:none;background:transparent;padding:12px 16px;">
+        <div class="sec-title">情境分析（Scenario Analysis）</div>
+        <div class="scenario-grid">
+          <div class="scenario-card scenario-bull"><div class="scenario-title" style="color:#22c55e">🐂 樂觀情境</div><div class="scenario-row"><span class="scenario-key">EPS（E）</span><span class="scenario-val pos">${bullEps}元</span></div><div class="scenario-row"><span class="scenario-key">目標價</span><span class="scenario-val pos">${d.bull_target||'—'}</span></div><div class="scenario-row"><span class="scenario-key">機率</span><span class="scenario-val">30%</span></div></div>
+          <div class="scenario-card scenario-base"><div class="scenario-title" style="color:#3b82f6">📊 基本情境</div><div class="scenario-row"><span class="scenario-key">EPS（E）</span><span class="scenario-val">${baseEps}元</span></div><div class="scenario-row"><span class="scenario-key">目標價</span><span class="scenario-val" style="color:#bfdbfe">${d.base_target||'—'}</span></div><div class="scenario-row"><span class="scenario-key">機率</span><span class="scenario-val">50%</span></div></div>
+          <div class="scenario-card scenario-bear"><div class="scenario-title" style="color:#ef4444">🐻 悲觀情境</div><div class="scenario-row"><span class="scenario-key">EPS（E）</span><span class="scenario-val neg">${bearEps}元</span></div><div class="scenario-row"><span class="scenario-key">目標價</span><span class="scenario-val neg">${d.bear_target||'—'}</span></div><div class="scenario-row"><span class="scenario-key">機率</span><span class="scenario-val">20%</span></div></div>
+        </div>
+      </div>`;
+
+    sections += '</div>';  // 估值整合區塊結束
+  }
+
+  // ── 模組 8: 技術分析（非同步佔位） ──────────────────────────────────────
+  if(M('technical_analysis')||M('smart_money')) {
+    sections += `<div id="tech-async"><div class="async-loading"><span class="spinner pulse"></span>正在非同步載入技術分析…</div></div>`;
+  }
+
+  // ── 模組 9: risk_analysis ────────────────────────────────────────────────
+  if(M('risk_analysis')&&d.risks&&d.risks.length) sections += `
+  <div class="section">
+    <div class="sec-title">風險分析（Risk Analysis）</div>
+    <div class="card">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th class="lbl-col">風險類型</th><th>情境描述</th><th>EPS 影響</th><th>發生機率</th></tr></thead>
+        <tbody>${d.risks.map(r=>{
+          const p=parseFloat((r.prob||'0').replace('%',''));
+          const pc=p>=50?'prob-high':p>=25?'prob-mid':'prob-low';
+          return `<tr><td class="lbl-col">${r.type||'—'}</td><td style="font-size:.8rem">${r.desc||'—'}</td><td class="neg">${r.eps_impact||'—'}</td><td class="${pc}">${r.prob||'—'}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+
+  // ── 模組 10: catalyst_timeline ───────────────────────────────────────────
+  if(M('catalyst_timeline')&&d.catalysts&&d.catalysts.length) sections += `
+  <div class="section">
+    <div class="sec-title">催化劑時間表（Catalyst Timeline）</div>
+    <div class="card">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>時間點</th><th>事件</th><th>預期影響</th><th>方向</th></tr></thead>
+        <tbody>${d.catalysts.map(c=>`<tr><td style="white-space:nowrap;color:#f59e0b">${c.time}</td><td class="lbl-col">${c.event}</td><td>${c.impact}</td><td>${c.dir}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+
+  // ── 模組 11: peers_comparison ────────────────────────────────────────────
+  if(M('peers_comparison')&&d.peers&&d.peers.length) sections += `
+  <div class="section">
+    <div class="sec-title">同業比較（Peers Comparison）</div>
+    <div class="card">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th class="lbl-col">公司</th><th>股價</th><th>Forward EPS</th><th>Forward P/E</th><th>毛利率</th><th>資料來源</th></tr></thead>
+        <tbody>${d.peers.map(p=>`<tr><td class="lbl-col" style="font-weight:600">${p.name}</td><td>${p.price||'—'}</td><td>${p.fwd_eps||'—'}</td><td>${p.fwd_pe||'—'}</td><td>${p.gm||'—'}</td><td style="font-size:.72rem;color:#6e7681">${p.src||'—'}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+
+  // ── 模組 12: recommendation ──────────────────────────────────────────────
+  if(M('recommendation')) sections += `
+  <div class="section">
+    <div class="sec-title">投資建議（Investment Recommendation）</div>
+    <div class="card">
+      <div class="rec-grid">
+        <div class="rec-card" style="border-color:rgba(245,158,11,.4)"><div class="rec-card-label">投資評等</div><div class="rec-card-val" style="color:#f59e0b">${d.rating}</div></div>
+        <div class="rec-card" style="border-color:rgba(59,130,246,.4)"><div class="rec-card-label">12M 目標價</div><div class="rec-card-val" style="color:#bfdbfe">${d.target_price||'—'}</div></div>
+        <div class="rec-card" style="border-color:rgba(34,197,94,.4)"><div class="rec-card-label">DCF 估值</div><div class="rec-card-val pos">${dcf.base_val?'NT$'+Math.round(dcf.base_val).toLocaleString():'—'}</div></div>
+        <div class="rec-card" style="border-color:rgba(239,68,68,.4)"><div class="rec-card-label">停損建議</div><div class="rec-card-val neg">${d.stop_loss||'—'}</div></div>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>情境</th><th>目標價（E）</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl-col" style="color:#22c55e">🐂 牛市</td><td class="pos">${d.bull_target}</td></tr>
+          <tr><td class="lbl-col">📊 基本</td><td style="color:#bfdbfe">${d.base_target}</td></tr>
+          <tr><td class="lbl-col" style="color:#ef4444">🐻 熊市</td><td class="neg">${d.bear_target}</td></tr>
+        </tbody>
+      </table></div>
+      <div style="margin-top:16px;padding:14px;background:#0d1117;border-radius:8px;font-size:.78rem;color:#6e7681;line-height:1.8">
+        <strong style="color:#94a3b8">⚠️ 免責聲明：</strong>本報告財務數據全部採用 FinMind API（公開資訊觀測站）已公告真實數字。標示 E 者為 Karina 估算值。本報告僅供個人學習參考，不構成任何投資建議。<br>
+        <em style="color:#4b5563">研究助理：Karina 🎀 ｜ © 2026 Karina Research</em>
+      </div>
+    </div>
+  </div>`;
+
+  sections += '</div>'; // end report-body
+
+  document.getElementById('report').innerHTML = sections;
+  document.getElementById('report').style.display = 'block';
+  window.scrollTo({top:document.getElementById('report').offsetTop-60,behavior:'smooth'});
+
+  setTimeout(()=>{
+    if(M('charts')) renderCharts(d);
+    if(M('forecast_slider')) initForecastSliders(d);
+  },100);
+}
+</script>
+</body>
+</html>

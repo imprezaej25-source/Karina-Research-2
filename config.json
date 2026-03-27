@@ -1,0 +1,125 @@
+{
+  "_comment": "Karina Research — 模組設定檔。將 enabled 改為 false 即可關閉任何功能。",
+
+  "app": {
+    "port": 5888,
+    "version": "v4.0 Modular",
+    "title": "Karina Research"
+  },
+
+  "quick_stocks": [
+    {"id": "2330", "name": "台積電"},
+    {"id": "2308", "name": "台達電"},
+    {"id": "3711", "name": "日月光"},
+    {"id": "8046", "name": "南電"},
+    {"id": "3037", "name": "欣興"},
+    {"id": "2454", "name": "聯發科"},
+    {"id": "2317", "name": "鴻海"},
+    {"id": "2382", "name": "廣達"}
+  ],
+
+  "modules": {
+
+    "quick_links": {
+      "enabled": true,
+      "label": "快速選股列",
+      "description": "頁面頂部的快速選股按鈕列"
+    },
+
+    "stock_header": {
+      "enabled": true,
+      "label": "股票資訊 Header",
+      "description": "公司名稱、評等、KPI 基本資料"
+    },
+
+    "exec_summary": {
+      "enabled": true,
+      "label": "執行摘要表格",
+      "description": "損益表關鍵指標 4 年摘要"
+    },
+
+    "thesis": {
+      "enabled": true,
+      "label": "投資論點",
+      "description": "公司業務分部、TAM、競爭格局"
+    },
+
+    "financials": {
+      "enabled": true,
+      "label": "財務三表",
+      "description": "損益表、資產負債表、現金流量表（分頁顯示）"
+    },
+
+    "charts": {
+      "enabled": true,
+      "label": "圖表視覺化",
+      "description": "年度營收、EPS、毛利率走勢圖"
+    },
+
+    "dupont": {
+      "enabled": true,
+      "label": "杜邦分析",
+      "description": "ROE 三因子分解 + 盈餘品質評估"
+    },
+
+    "forecast_slider": {
+      "enabled": true,
+      "label": "預測參數滑桿",
+      "description": "互動式營收/淨利率/FCF 預測調整器"
+    },
+
+    "dcf_valuation": {
+      "enabled": true,
+      "label": "DCF 估值模型",
+      "description": "現金流折現估值 + 敏感性矩陣"
+    },
+
+    "pe_valuation": {
+      "enabled": true,
+      "label": "P/E 估值",
+      "description": "本益比倍數估值（牛/基/熊三情境）"
+    },
+
+    "scenario_analysis": {
+      "enabled": true,
+      "label": "情境分析",
+      "description": "樂觀 / 基本 / 悲觀三情境目標價"
+    },
+
+    "technical_analysis": {
+      "enabled": true,
+      "label": "技術分析",
+      "description": "MA、RSI、Beta、波動率（非同步載入）"
+    },
+
+    "smart_money": {
+      "enabled": true,
+      "label": "聰明錢訊號",
+      "description": "三大法人 + 融資融券 + 量化評分"
+    },
+
+    "risk_analysis": {
+      "enabled": true,
+      "label": "風險分析",
+      "description": "風險類型 / 情境描述 / 發生機率"
+    },
+
+    "catalyst_timeline": {
+      "enabled": true,
+      "label": "催化劑時間表",
+      "description": "重要事件與預期影響時間軸"
+    },
+
+    "peers_comparison": {
+      "enabled": true,
+      "label": "同業比較",
+      "description": "同業 P/E、毛利率、目標價比較表"
+    },
+
+    "recommendation": {
+      "enabled": true,
+      "label": "投資建議",
+      "description": "投資評等、目標價、停損、免責聲明"
+    }
+  }
+}
